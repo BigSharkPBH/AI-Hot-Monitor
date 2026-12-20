@@ -1,8 +1,8 @@
 /**
  * 数据源：Twitter/X
- * 使用 twitterapi.io REST API
+ * 仅定时采集可选择 Blipbird，避免公开手动刷新接口产生额外费用。
  * 认证方式（来自官方文档）：Header x-api-key: YOUR_KEY
- * 端点：GET https://api.twitterapi.io/twitter/tweet/advanced_search
+ * 端点：GET /twitter/tweet/advanced_search
  */
 
 const TWITTER_API_BASE = 'https://api.twitterapi.io';
@@ -18,8 +18,11 @@ const MIN_VIEWS = 2000;
  * @param {number} maxItems - 最多返回数量
  * @returns {Array}
  */
-async function searchTweets(query, maxItems = 20, { relaxedFilters = false } = {}) {
-  const apiKey = process.env.TWITTER_API_KEY;
+async function searchTweets(query, maxItems = 20, { relaxedFilters = false, scheduled = false } = {}) {
+  const blipbird = process.env.X_MONITOR_PROVIDER === 'blipbird';
+  if (blipbird && !scheduled) return [];
+  const base = blipbird ? 'https://api.blipbird.com' : TWITTER_API_BASE;
+  const apiKey = blipbird ? process.env.BLIPBIRD_API_KEY?.trim() : process.env.TWITTER_API_KEY;
   if (!apiKey || apiKey === 'your_twitterapi_io_key_here') {
     console.warn('[Twitter] API Key 未配置，跳过 Twitter 数据源');
     return [];
@@ -33,8 +36,9 @@ async function searchTweets(query, maxItems = 20, { relaxedFilters = false } = {
     });
 
     const res = await fetch(
-      `${TWITTER_API_BASE}/twitter/tweet/advanced_search?${params}`,
+      `${base}/twitter/tweet/advanced_search?${params}`,
       {
+        redirect: 'error',
         headers: {
           'x-api-key': apiKey,
         },
@@ -42,14 +46,13 @@ async function searchTweets(query, maxItems = 20, { relaxedFilters = false } = {
     );
 
     if (!res.ok) {
-      const errText = await res.text();
-      console.error('[Twitter] API error:', res.status, errText);
+      console.error('[Twitter] API error:', res.status);
       return [];
     }
 
     const data = await res.json();
 
-    // twitterapi.io 返回格式：{ tweets: [...] }
+    // 高级搜索返回格式：{ tweets: [...] }
     const tweets = data.tweets || data.data?.tweets || [];
 
     // 质量过滤：只保留原创推文，且互动量达标
@@ -81,8 +84,8 @@ async function searchTweets(query, maxItems = 20, { relaxedFilters = false } = {
       source_id: t.id || t.tweet_id || String(t.id_str),
       title: (t.text || t.full_text || '').substring(0, 200),
       content: t.text || t.full_text || '',
-      url: t.url || (t.author ? `https://x.com/${t.author.username}/status/${t.id}` : ''),
-      author: t.author?.username || t.user?.screen_name || '',
+      url: t.url || (t.author ? `https://x.com/${t.author.userName || t.author.username}/status/${t.id}` : ''),
+      author: t.author?.userName || t.author?.username || t.user?.screen_name || '',
       published_at: t.createdAt ? new Date(t.createdAt).toISOString() : new Date().toISOString(),
     }));
   } catch (err) {
