@@ -20,7 +20,7 @@ let isCollecting = false;
  * 执行一次完整采集
  * @returns {{ inserted: number, skipped: number }}
  */
-async function collect() {
+async function collect({ scheduled = false } = {}) {
   if (isCollecting) {
     console.log('[Collector] 上次采集仍在进行，跳过');
     return { inserted: 0, skipped: 0 };
@@ -46,7 +46,7 @@ async function collect() {
       fetchHackerNews(20),
       fetchRSS(8),
       fetchGithubTrending('', 'daily', 15),
-      searchTweets(`${domain} lang:zh OR lang:en`, 20),
+      searchTweets(`${domain} lang:zh OR lang:en`, 20, { scheduled }),
       fetchSearXNG(`${domain} latest news`, 15),
       fetchReddit(domain, 15),
       fetchV2EX(20),
@@ -60,7 +60,7 @@ async function collect() {
       const bloggerResults = await Promise.allSettled(
         bloggerHandles.map(kw => {
           const username = kw.slice(1); // 去掉 @
-          return searchTweets(`from:${username}`, 10, { relaxedFilters: true });
+          return searchTweets(`from:${username}`, 10, { relaxedFilters: true, scheduled });
         })
       );
       bloggerItems = bloggerResults

@@ -43,10 +43,14 @@ cp .env.example server/.env
 | 变量 | 说明 | 是否必填 |
 |------|------|--------|
 | `OPENROUTER_API_KEY` | OpenRouter API Key（AI 分析） | ✅ 必填 |
-| `TWITTER_API_KEY` | twitterapi.io API Key | 可选 |
+| `TWITTER_API_KEY` | 旧配置，[TwitterAPI.io](https://twitterapi.io/) 已于 2026-12-19 停服 | 可选 |
+| `X_MONITOR_PROVIDER` | 设为 `blipbird` 后，定时任务通过 Blipbird 搜索领域热点和追踪博主 | 可选 |
+| `BLIPBIRD_API_KEY` | 独立的服务端密钥，仅在选用 Blipbird 时读取 | 可选 |
 | `SMTP_HOST/USER/PASS` | 邮件发送配置 | 可选 |
 | `VAPID_PUBLIC_KEY` | 浏览器 Push 公钥 | 可选 |
 | `VAPID_PRIVATE_KEY` | 浏览器 Push 私钥 | 可选 |
+
+定时任务每轮按领域查一页，每个启用的 @博主再查一页。按返回条数计费，互动量过滤和本地去重发生在请求之后。手动采集不会触发 Blipbird。移除这两个新配置并重启后端即可回退。
 
 **生成 VAPID 密钥（浏览器 Push 推送所需）：**
 

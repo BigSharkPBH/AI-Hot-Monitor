@@ -31,7 +31,7 @@ function startScheduler(intervalMinutes) {
   task = cron.schedule(cronExpr, async () => {
     console.log(`[Scheduler] 定时采集触发（间隔 ${minutes} 分钟）`);
     try {
-      await collect();
+      await collect({ scheduled: true });
       await monitorKeywords(minutes + 5);
     } catch (err) {
       console.error('[Scheduler] 任务执行错误:', err.message);
